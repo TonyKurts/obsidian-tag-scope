@@ -12,3 +12,8 @@ main.js
 
 # obsidian
 data.json
+
+# AI & Context
+
+.obsidian/
+AGENTS.md

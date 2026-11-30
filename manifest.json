@@ -1,10 +1,11 @@
 {
 	"id": "tag-scope",
 	"name": "Tag Scope",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"minAppVersion": "1.13.0",
 	"description": "Search notes through progressive tag filtering.",
 	"author": "TonyKurts",
 	"authorUrl": "https://github.com/TonyKurts",
-	"isDesktopOnly": false
+	"isDesktopOnly": false,
+	"fundingUrl": "https://boosty.to/tonykurts/donate"
 }

@@ -101,7 +101,6 @@ input[type="text"].tag-scope-input {
 .tag-scope-info {
     padding: var(--size-4-2) var(--size-4-6);
     color: var(--text-muted);
-    display: flex;
     font-size: var(--font-ui-smaller);
     border-top: var(--border-width) solid var(--background-secondary);
     display: flex;
@@ -129,7 +128,7 @@ input[type="text"].tag-scope-input {
 .is-phone .tag-scope-info {
     order: 2;
     border-top: none;
-    padding-bottom: 0;
+    margin-top: var(--size-4-2);
 }
 
 /* 
@@ -212,7 +211,7 @@ input[type="text"].tag-scope-input {
     display: flex;
     flex-wrap: wrap;
     gap: var(--size-2-2);
-    margin-top: var(--size-2-3);
+    margin-top: var(--size-2-2);
     font-size: var(--font-ui-small);
 
     &:empty {
