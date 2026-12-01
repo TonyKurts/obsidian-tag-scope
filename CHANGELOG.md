@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## Unreleased
+
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- Reopen tag suggestions after selecting a tag.
+- Open notes in a background tab using keyboard shortcuts, the middle mouse button, or the context menu.
+- Add a funding link to the plugin information.
+
+### Changed
+
+- Use browser-style controls for opening notes in the current or a new tab; switch to an existing tab when the note is already open.
+- Reduce the spacing between note details and tags in search results.
+
+### Fixed
+
+- Prevent the information bar from extending beyond the bottom of the screen on mobile devices.
+
+### Removed
+
+- Remove the default note opening behavior setting.
