@@ -341,6 +341,7 @@ export class SearchModal extends Modal {
 	}
 
 	private showTagSuggestions() {
+		if (this.filtered.length <= 1) return;
 		this.tagInputEl.dispatchEvent(
 			new Event("input", { bubbles: true })
 		);

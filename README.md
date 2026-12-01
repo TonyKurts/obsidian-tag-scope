@@ -1,6 +1,6 @@
 # Tag Scope for Obsidian
 
-Language: [EN](./README.md), [RU](./README.ru.md)
+Description available in [RU](./README.ru.md) • [Updates](./CHANGELOG.md) • [Plugin page in Obsidian Community](https://community.obsidian.md/plugins/tag-scope)
 
 > You do not need to remember the exact path to your notes or build a complex storage structure in advance. Add key tags at any nesting level to your notes, and **Tag Scope** will suggest relevant filters to help you find what you need, even in a large knowledge base. Get the most out of your tag system.
 

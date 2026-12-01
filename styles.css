@@ -128,7 +128,6 @@ input[type="text"].tag-scope-input {
 .is-phone .tag-scope-info {
     order: 2;
     border-top: none;
-    margin-top: var(--size-4-2);
 }
 
 /* 
