@@ -1,14 +1,35 @@
 import { App, TFile, Notice, SearchMatchPart } from "obsidian";
 import { PLUGIN_ID } from "./settings";
 
+export interface OpenNoteOptions {
+    newTab?: boolean;
+    active?: boolean;
+}
+
 export async function openNote(
     app: App,
     file: TFile,
-    newTab: boolean,
+    options: OpenNoteOptions,
 ): Promise<void> {
+    const {
+        newTab = false,
+        active = false,
+    } = options;
+
     try {
+        // Trying to find the file in the current workspace
+        const existingLeaf = app.workspace
+            .getLeavesOfType("markdown")
+            .find(leaf => leaf.getViewState().state?.file === file.path)
+        
+        if (existingLeaf) {
+            await app.workspace.revealLeaf(existingLeaf);
+            app.workspace.setActiveLeaf(existingLeaf);
+            return;
+        }
+
         const leaf = app.workspace.getLeaf(newTab);
-        await leaf.openFile(file);
+        await leaf.openFile(file, { active });
     } catch (e) {
         new Notice(`Could not open the note "${file.basename}"`);
         console.error("Failed to open note:", e);

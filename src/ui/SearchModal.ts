@@ -2,7 +2,14 @@ import type { FilteredNote, Note, Tag, TagFilter } from "../types";
 import { App, Modal, setIcon, Editor, Platform } from "obsidian";
 import { getAllNotes, filterNotes } from "../search/noteSearch";
 import { getTagSuggestions, isTagIncluded } from "../search/tagSearch";
-import { openNote, className, uniqueByKey, canRevealFileInNav, revealFileInNav } from "../utils";
+import {
+	OpenNoteOptions,
+	openNote,
+	className,
+	uniqueByKey,
+	canRevealFileInNav,
+	revealFileInNav
+} from "../utils";
 import { TagSuggest } from "./TagSuggest";
 import { createDebounce } from "../debounce";
 import { SearchResultsView } from "./SearchResultsView";
@@ -130,14 +137,19 @@ export class SearchModal extends Modal {
 				query,
 				this.settings.tagSuggestionSortOrder
 			),
-			(tag, exclude) => this.addTag(tag, exclude)
+			(tag, exclude) => {
+				this.addTag(tag, exclude);
+				this.showTagSuggestions();
+			}
 		);
 
 		this.searchResultsView = new SearchResultsView(
 			this.modalEl.createDiv("prompt-results"),
 			{
 				onRowMouseEnter: (index) => {
-					if (this.enableMouseSelection) this.selectRow(index, false);
+					if (this.enableMouseSelection) {
+						this.selectRow(index, false);
+					}
 				},
 				
 				// Enable mouse selection on move
@@ -148,24 +160,34 @@ export class SearchModal extends Modal {
 					}
 				},
 				
-				onNoteSelect: (note, alternate) => {
-					this.selectNote(note, alternate);
+				onNoteSelect: (note, event) => {
+					// Reveal file in navigation
+					if (event.altKey) {
+						this.revealFileInNav(note);
+
+					// Open in new tab (no focus)
+					} else if (
+						event.shiftKey && (event.ctrlKey || event.metaKey) ||
+						event.shiftKey && event.button === 1 // Middle mouse
+					) {
+						this.selectNote(note, { newTab: true });
+
+					// Open in new tab
+					} else if (
+						event.ctrlKey || event.metaKey || event.button === 1
+					) {
+						this.selectNote(note, { newTab: true, active: true });
+
+					// Open in current tab
+					} else {
+						this.selectNote(note, { active: true });
+					}
 				},
 
 				canNoteAlternateSelect: () => this.mode.type === "search",
-
-				onTagSelect: (tag, alternate) => {
-					this.addTag(tag, alternate);
-				},
-
-				canRevealFileInNav: () => {
-					return canRevealFileInNav(this.app);
-				},
-
-				onRevealFileInNav: (note) => {
-					void revealFileInNav(this.app, note.file);
-					this.close();
-				},
+				onTagSelect: (tag, alternate) => this.addTag(tag, alternate),
+				canRevealFileInNav: () => canRevealFileInNav(this.app),
+				onRevealFileInNav: (note) => this.revealFileInNav(note),
 			}
 		);
 
@@ -234,6 +256,7 @@ export class SearchModal extends Modal {
 				event.preventDefault();
 				lastEmptyBackspaceAt = 0;
 				this.removeTag();
+				this.showTagSuggestions();
 				return;
 			}
 
@@ -262,27 +285,41 @@ export class SearchModal extends Modal {
 			return false;
 		});
 		
-		// Open (current tab)
+		// Open in current tab
 		this.scope.register([], "Enter", () => {
 			if (this.selectedNote) {
-				this.selectNote(this.selectedNote, false);
+				this.selectNote(this.selectedNote, {
+					active: true
+				});
 			}
 			return false;
 		});
 
-		// Open (new tab)
+		// Open in new tab
 		this.scope.register(["Mod"], "Enter", () => {
 			if (this.selectedNote) {
-				this.selectNote(this.selectedNote, true);
+				this.selectNote(this.selectedNote, {
+					newTab: true,
+					active: true
+				});
+			}
+			return false;
+		});
+
+		// Open in new tab (no focus)
+		this.scope.register(["Mod", "Shift"], "Enter", () => {
+			if (this.selectedNote) {
+				this.selectNote(this.selectedNote, {
+					newTab: true
+				});
 			}
 			return false;
 		});
 
 		// Reveal file in navigation
 		this.scope.register(["Alt"], "Enter", () => {
-			if (canRevealFileInNav(this.app) && this.selectedNote?.file) {
-				void revealFileInNav(this.app, this.selectedNote.file);
-				this.close();
+			if (this.selectedNote) {
+				this.revealFileInNav(this.selectedNote)	
 			}
 			return false;
 		});
@@ -326,6 +363,12 @@ export class SearchModal extends Modal {
 		}
 	}
 
+	private showTagSuggestions() {
+		this.tagInputEl.dispatchEvent(
+			new Event("input", { bubbles: true })
+		);
+	}
+
 	// Set highlight to selected row
 	private selectRow(index: number, scroll = true) {
 		const length = this.filtered.length;
@@ -343,26 +386,24 @@ export class SearchModal extends Modal {
 		);
 	}
 
-    private openNote(note: Note, alternate = false) {
-		let newTabByDefault =
-			this.settings.openNoteDefaultBehaviour === "newTab" ? true : false;
-
-        void openNote(
-			this.app,
-			note.file,
-			alternate ? !newTabByDefault : newTabByDefault
-		);
-
-        this.close();
+    private openNote(note: Note, options: OpenNoteOptions) {
+        void openNote(this.app, note.file, options);
+		if (options.active) this.close();
     }
 
-	private selectNote(note: Note, alternate = false) {
+	private revealFileInNav(note: Note) {
+		if (!canRevealFileInNav(this.app)) return;
+		void revealFileInNav(this.app, note.file);
+		this.close();
+	}
+
+	private selectNote(note: Note, options: OpenNoteOptions) {
 		if (this.mode.type === "insert-link") {
 			this.insertLink(note);
 			return;
 		}
 
-		this.openNote(note, alternate);		
+		this.openNote(note, options);		
 	}
 
 	private insertLink(note: Note) {

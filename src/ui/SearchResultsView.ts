@@ -7,7 +7,7 @@ import { TagPillComponent } from "./TagPillComponent";
 interface SearchResultsActions {
     onRowMouseEnter(index: number): void;
     onRowMouseMove(index: number): void;
-    onNoteSelect(note: Note, alternate: boolean): void;
+    onNoteSelect(note: Note, event: PointerEvent): void;
     canNoteAlternateSelect(): boolean;
     onTagSelect(tag: Tag, alternate: boolean): void;
     canRevealFileInNav(): boolean;
@@ -66,13 +66,14 @@ export class SearchResultsView {
             });
 
             // On mouse click (current tab/new tab)
-            rowEl.addEventListener("click", event => {
-                if (canRevealFileInNav && event.altKey) {
-                    void this.actions.onRevealFileInNav(note);
-                    return;
-                }
+            rowEl.addEventListener("click", event => 
+                this.actions.onNoteSelect(note, event)
+            );
 
-                this.actions.onNoteSelect(note, event.ctrlKey || event.metaKey);
+            // On middle mouse
+            rowEl.addEventListener("auxclick", event => {
+                if (event.button !== 1) return;
+                this.actions.onNoteSelect(note, event);
             });
 
             // Row context menu
@@ -86,7 +87,7 @@ export class SearchResultsView {
                     menu.addItem(item => {
                         item.setTitle("Open (alternate)")
                             .setIcon("file-plus")
-                            .onClick(() => this.actions.onNoteSelect(note, true));
+                            .onClick(() => this.actions.onNoteSelect(note, event));
                     });
                 }
                 

@@ -5,11 +5,9 @@ import { makeTag, Tag } from "./types";
 export const PLUGIN_ID = "tag-scope";
 
 export type TagSuggestionSortOrder = "name" | "counter";
-export type OpenNoteDefaultBehaviour = "currentTab" | "newTab";
 
 export interface TagScopeSettings {
 	tagSuggestionSortOrder: TagSuggestionSortOrder;
-	openNoteDefaultBehaviour: OpenNoteDefaultBehaviour;
 	excludedTags: string;
 	excludedNoteTags: string;
 	noteTitleProperty: string;
@@ -17,7 +15,6 @@ export interface TagScopeSettings {
 
 export const DEFAULT_SETTINGS: TagScopeSettings = {
 	tagSuggestionSortOrder: "name",
-	openNoteDefaultBehaviour: "currentTab",
 	excludedTags: "",
 	excludedNoteTags: "",
 	noteTitleProperty: "",
@@ -66,18 +63,6 @@ export class TagScopeSettingsTab extends PluginSettingTab {
 					options: {
 						name: "Name",
 						counter: "Counter",
-					},
-				},
-			},
-			{
-				name: "Default note opening behavior",
-				desc: "How notes open when clicked in search results. Hold Ctrl on Windows/Linux or Cmd on macOS to use the alternate behavior.",
-				control: {
-					type: "dropdown",
-					key: "openNoteDefaultBehaviour",
-					options: {
-						currentTab: "Current tab",
-						newTab: "New tab"
 					},
 				},
 			},
