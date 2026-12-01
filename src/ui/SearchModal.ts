@@ -160,31 +160,8 @@ export class SearchModal extends Modal {
 					}
 				},
 				
-				onNoteSelect: (note, event) => {
-					// Reveal file in navigation
-					if (event.altKey) {
-						this.revealFileInNav(note);
-
-					// Open in new tab (no focus)
-					} else if (
-						event.shiftKey && (event.ctrlKey || event.metaKey) ||
-						event.shiftKey && event.button === 1 // Middle mouse
-					) {
-						this.selectNote(note, { newTab: true });
-
-					// Open in new tab
-					} else if (
-						event.ctrlKey || event.metaKey || event.button === 1
-					) {
-						this.selectNote(note, { newTab: true, active: true });
-
-					// Open in current tab
-					} else {
-						this.selectNote(note, { active: true });
-					}
-				},
-
-				canNoteAlternateSelect: () => this.mode.type === "search",
+				onNoteSelect: (note, options) => this.selectNote(note, options),
+				canOpenNotes: () => this.mode.type === "search",
 				onTagSelect: (tag, alternate) => this.addTag(tag, alternate),
 				canRevealFileInNav: () => canRevealFileInNav(this.app),
 				onRevealFileInNav: (note) => this.revealFileInNav(note),

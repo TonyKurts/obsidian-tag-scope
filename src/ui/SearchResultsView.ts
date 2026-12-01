@@ -1,14 +1,14 @@
 import type { FilteredNote, Note, Tag, TagFilter } from "../types";
 import { Menu, setIcon } from "obsidian";
-import { highlightMatches, className } from "../utils";
+import { highlightMatches, className, OpenNoteOptions } from "../utils";
 import { isTagIncluded } from "../search/tagSearch";
 import { TagPillComponent } from "./TagPillComponent";
 
 interface SearchResultsActions {
     onRowMouseEnter(index: number): void;
     onRowMouseMove(index: number): void;
-    onNoteSelect(note: Note, event: PointerEvent): void;
-    canNoteAlternateSelect(): boolean;
+    onNoteSelect(note: Note, options: OpenNoteOptions): void;
+    canOpenNotes(): boolean;
     onTagSelect(tag: Tag, alternate: boolean): void;
     canRevealFileInNav(): boolean;
     onRevealFileInNav(note: Note): void;
@@ -16,11 +16,29 @@ interface SearchResultsActions {
 
 export class SearchResultsView {
     private rowEls: HTMLElement[] = [];
+    private canRevealFileInNav: boolean = false;
 
     constructor(
         private readonly container: HTMLElement,
         private readonly actions: SearchResultsActions,
     ) {}
+
+    private handleNoteClick(note: Note, event: MouseEvent) {
+        if (event.type === "auxclick" && event.button !== 1) return;
+
+        if (this.canRevealFileInNav && event.altKey) {
+            this.actions.onRevealFileInNav(note);
+            return;
+        }
+
+        const newTab = event.ctrlKey || event.metaKey || event.button === 1;
+        const background = newTab && event.shiftKey;
+
+        this.actions.onNoteSelect(note, {
+            newTab,
+            active: !background,
+        });        
+    }
 
     selectRow(index: number, scroll = true) {
         // Highlight selected row and turn off the rest
@@ -37,6 +55,7 @@ export class SearchResultsView {
     render(notes: FilteredNote[], selectedTags: TagFilter[]) {
         this.rowEls = [];
         this.container.empty();
+        this.canRevealFileInNav = this.actions.canRevealFileInNav();
 
         // Not found label
         if (notes.length === 0) {
@@ -46,13 +65,12 @@ export class SearchResultsView {
             });
         }
 
-        const canRevealFileInNav = this.actions.canRevealFileInNav();
-
         // Filtered notes list
         notes.forEach((note, index) => {
             const rowEl = this.container.createDiv({
                 cls: [className("result"), "suggestion-item", "mod-complex"],
             });
+
             this.rowEls.push(rowEl);
 
             // On mouse move
@@ -65,39 +83,47 @@ export class SearchResultsView {
                 this.actions.onRowMouseEnter(index);
             });
 
-            // On mouse click (current tab/new tab)
-            rowEl.addEventListener("click", event => 
-                this.actions.onNoteSelect(note, event)
+            // On mouse click & middle click
+            rowEl.addEventListener("click", event =>
+                this.handleNoteClick(note, event)
             );
-
-            // On middle mouse
-            rowEl.addEventListener("auxclick", event => {
-                if (event.button !== 1) return;
-                this.actions.onNoteSelect(note, event);
-            });
+            rowEl.addEventListener("auxclick", event =>
+                this.handleNoteClick(note,event)
+            );
 
             // Row context menu
             rowEl.addEventListener("contextmenu", event => {
                 event.preventDefault();
-
                 const menu = new Menu();
-
-                // Select (alternate)
-                if (this.actions.canNoteAlternateSelect()) {
+                
+                if (this.actions.canOpenNotes()) {
+                    // Open in new tab
                     menu.addItem(item => {
-                        item.setTitle("Open (alternate)")
-                            .setIcon("file-plus")
-                            .onClick(() => this.actions.onNoteSelect(note, event));
+                        item.setTitle("Open in new tab")
+                            .setIcon("square-plus")
+                            .onClick(() => this.actions.onNoteSelect(note, {
+                                newTab: true,
+                                active: true,
+                            }));
+                    });
+
+                    // Open in new tab (background, no close & focus)
+                    menu.addItem(item => {
+                        item.setTitle("Open in background")
+                            .setIcon("copy-plus")
+                            .onClick(() => this.actions.onNoteSelect(note, {
+                                newTab: true,
+                            }));
                     });
                 }
                 
                 // Reveal file in navigation
-                if (canRevealFileInNav) {
+                if (this.canRevealFileInNav) {
                     menu.addItem(item => {
-                        item.setTitle("Reveal file in navigation")
-                            .setIcon("folder-open")
+                        item.setTitle("Reveal in navigation")
+                            .setIcon("folder-tree")
                             .onClick(() => {
-                                void this.actions.onRevealFileInNav(note);
+                                this.actions.onRevealFileInNav(note);
                             });
                     })
                 }
