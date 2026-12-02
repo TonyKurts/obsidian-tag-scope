@@ -1,6 +1,6 @@
 import { Note, FilteredNote, TagFilter, Tag, makeTag } from "../types";
 import { App, getAllTags, parseFrontMatterAliases } from "obsidian";
-import { getDirName, getObsidianIgnoreFilters } from "../utils";
+import { getDirName, getObsidianIgnoreFilters, uniqueByKey } from "../utils";
 import { prepareSplitFuzzySearch, splitFuzzySearch } from "./fuzzySearch";
 import { hasTagOrSubtag, isTagOrSubtagOfAny } from "./tagSearch";
 import { getNoteSortingRules } from "./sorting";
@@ -40,9 +40,12 @@ export function getAllNotes(
 
 			// Tags
 			const allTags = getAllTags(cache) ?? [];
-			const tags: Tag[] = [...new Set(allTags)]
-				.map(tag => makeTag(tag))
-				.filter(tag => tag !== null)
+
+			const tags: Tag[] = uniqueByKey(
+				allTags
+					.map(tag => makeTag(tag))
+					.filter(tag => tag !== null)
+			)
 				.filter(tag => !isTagOrSubtagOfAny(tag, excludedTags))
 				.sort((tagA, tagB) => tagA.key.localeCompare(tagB.key));
 

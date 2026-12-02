@@ -16,7 +16,7 @@ Search supports fuzzy matching. The interface has a minimal, native Obsidian loo
 
 - **Tag filtering.** Narrow the results with multiple tags. A parent tag also matches notes with nested tags.
 - **Include and exclude filters.** Add a tag to the result set or exclude notes that have it.
-- **Relevant tag suggestions.** Suggestions update based on the current results and show how many notes have each tag and its nested tags.
+- **Relevant tag suggestions.** Suggestions show only tags that can narrow the current results, along with the number of notes with each tag and its nested tags.
 - **Fuzzy search.** Search tags, note names and paths, aliases, and frontmatter titles.
 - **Exclude tags from search.** Hide tags and nested tags while keeping the notes that contain them in the results.
 - **Exclude notes by tag.** Remove notes with specified tags or their nested tags from the results.

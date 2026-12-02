@@ -102,6 +102,7 @@ export function getTagSuggestions(
 
 			return hasUsefulParentCount(parentTag.count, children);
 		})
+		.filter(tag => tag.count < notes.length)
 		.sort((a, b) => {
 			const rules = getTagSuggestionSortingRules(a, b, sortOrder);
 			return rules.score || rules.popularity || rules.name;

@@ -131,12 +131,16 @@ export class SearchModal extends Modal {
 		this.tagSuggest = new TagSuggest(
 			this.app,
 			this.tagInputEl,
-			(query) => getTagSuggestions(
-				this.filtered,
-				this.selectedTags,
-				query,
-				this.settings.tagSuggestionSortOrder
-			),
+			(query) => {
+				const tags = getTagSuggestions(
+					this.filtered,
+					this.selectedTags,
+					query,
+					this.settings.tagSuggestionSortOrder
+				)
+
+				return tags
+			},
 			(tag, exclude) => {
 				this.addTag(tag, exclude);
 				this.showTagSuggestions();
@@ -341,7 +345,6 @@ export class SearchModal extends Modal {
 	}
 
 	private showTagSuggestions() {
-		if (this.filtered.length <= 1) return;
 		this.tagInputEl.dispatchEvent(
 			new Event("input", { bubbles: true })
 		);
