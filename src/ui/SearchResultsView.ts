@@ -15,15 +15,114 @@ interface SearchResultsActions {
 }
 
 export class SearchResultsView {
-    private rowEls: HTMLElement[] = [];
+    private readonly batchSize = 25;
+    private readonly scrollThreshold = 256;
+
+    // Map full result indices to their rendered rows
+    private readonly rowEls = new Map<number, HTMLElement>();
+    private notes: FilteredNote[] = [];
+    private selectedTags: TagFilter[] = [];
+
+    // Rendered range in notes: start is inclusive, end is exclusive
+    private start = 0;
+    private end = 0;
+    private selectedIndex = -1;
+    private scrollFrame: number | null = null;
     private canRevealFileInNav: boolean = false;
 
     constructor(
         private readonly container: HTMLElement,
         private readonly actions: SearchResultsActions,
-    ) {}
+    ) {
+        this.container.addEventListener("scroll", () => this.scheduleScrollCheck());
+    }
+
+    private scheduleScrollCheck() {
+        // Coalesce scroll events into one check per animation frame
+        if (this.scrollFrame !== null) return;
+
+        this.scrollFrame = window.requestAnimationFrame(() => {
+            this.scrollFrame = null;
+            if (!this.container.isConnected) return;
+
+            const { scrollTop, scrollHeight, clientHeight } = this.container;
+            if (clientHeight === 0) return;
+
+            if (
+                scrollTop <= this.scrollThreshold &&
+                this.start > 0
+            ) {
+                this.prependBatch();
+            } else if (
+                scrollHeight - scrollTop - clientHeight <= this.scrollThreshold &&
+                this.end < this.notes.length
+            ) {
+                this.appendBatch();
+            } else return;
+
+            // Continue loading if the viewport is still near a rendered edge
+            this.scheduleScrollCheck();
+        });
+    }
+
+    private cancelScrollCheck() {
+        if (this.scrollFrame === null) return;
+        window.cancelAnimationFrame(this.scrollFrame);
+        this.scrollFrame = null;
+    }
+
+    private appendBatch() {
+        const end = Math.min(this.end + this.batchSize, this.notes.length);
+        for (let index = this.end; index < end; index++) {
+            this.createRow(index);
+        }
+
+        this.end = end;
+    }
+
+    private prependBatch() {
+        const firstRow = this.rowEls.get(this.start);
+        const previousTop = firstRow?.getBoundingClientRect().top;
+        const start = Math.max(0, this.start - this.batchSize);
+
+        // Insert in reverse order so prepended rows keep their original order
+        for (let index = this.start - 1; index >= start; index--) {
+            this.createRow(index, true);
+        }
+
+        this.start = start;
+
+        // Keep the existing first row in place after inserting rows above it
+        if (firstRow && previousTop !== undefined) {
+            this.container.scrollTop += firstRow.getBoundingClientRect().top - previousTop;
+        }
+    }
+
+    private clearDOM() {
+        this.cancelScrollCheck();
+        this.container.empty();
+        this.rowEls.clear();
+    }
+
+    private resetRange(index: number) {
+        this.clearDOM();
+        // Jump directly to the batch containing the selected result
+        this.start = Math.floor(index / this.batchSize) * this.batchSize;
+        this.end = this.start;
+        this.appendBatch();
+    }
+
+    clear() {
+        this.clearDOM();
+        this.notes = [];
+        this.selectedTags = [];
+        this.start = 0;
+        this.end = 0;
+        this.selectedIndex = -1;
+    }
 
     private handleNoteClick(note: Note, event: MouseEvent) {
+        // Ignore auxiliary clicks other than the middle mouse button
         if (event.type === "auxclick" && event.button !== 1) return;
 
         if (this.canRevealFileInNav && event.altKey) {
@@ -37,164 +136,179 @@ export class SearchResultsView {
         this.actions.onNoteSelect(note, {
             newTab,
             active: !background,
-        });        
+        });
     }
 
     selectRow(index: number, scroll = true) {
-        // Highlight selected row and turn off the rest
-        this.rowEls.forEach((rowEl, rowIndex) => {
-            rowEl.classList.toggle("is-selected", rowIndex === index);
-        });
+        if (index < 0 || index >= this.notes.length) return;
 
-        // Scroll container to selected row
-		if (scroll) {
-			this.rowEls[index]?.scrollIntoView({ block: "nearest" });
-		}
+        this.rowEls.get(this.selectedIndex)?.classList.remove("is-selected");
+        this.selectedIndex = index;
+        
+        // Render adjacent rows or jump to a distant batch before selecting
+        if (index < this.start || index >= this.end) {
+            if (index === this.start - 1) this.prependBatch();
+            else if (index === this.end) this.appendBatch();
+            else this.resetRange(index);
+        }
+
+        const rowEl = this.rowEls.get(index);
+        rowEl?.classList.add("is-selected");
+        
+        if (scroll) rowEl?.scrollIntoView({ block: "nearest" });
+        this.scheduleScrollCheck();
     }
 
     render(notes: FilteredNote[], selectedTags: TagFilter[]) {
-        this.rowEls = [];
-        this.container.empty();
+        this.clear();
+        this.notes = notes;
+        // Keep the tag selection used to render later batches
+        this.selectedTags = [...selectedTags];
         this.canRevealFileInNav = this.actions.canRevealFileInNav();
+        this.container.scrollTop = 0;
 
-        // Not found label
         if (notes.length === 0) {
             this.container.createDiv({
                 cls: "suggestion-empty",
                 text: "No notes found.",
             });
+            return;
         }
 
-        // Filtered notes list
-        notes.forEach((note, index) => {
-            const rowEl = this.container.createDiv({
-                cls: [className("result"), "suggestion-item", "mod-complex"],
-            });
+        this.appendBatch();
+        this.scheduleScrollCheck();
+    }
 
-            this.rowEls.push(rowEl);
+    private createRow(index: number, prepend = false) {
+        const note = this.notes[index];
+        if (!note) return;
 
-            // On mouse move
-            rowEl.addEventListener("mousemove", () => {
-                this.actions.onRowMouseMove(index);
-            });
+        const selectedTags = this.selectedTags;
+        const rowEl = createDiv({
+            cls: [className("result"), "suggestion-item", "mod-complex"],
+        });
 
-            // On mouse enter
-            rowEl.addEventListener("mouseenter", () => {
-                this.actions.onRowMouseEnter(index);
-            });
+        if (prepend) this.container.prepend(rowEl);
+        else this.container.appendChild(rowEl);
 
-            // On mouse click & middle click
-            rowEl.addEventListener("click", event =>
-                this.handleNoteClick(note, event)
-            );
-            rowEl.addEventListener("auxclick", event =>
-                this.handleNoteClick(note,event)
-            );
+        // Keep the full result index when rows are prepended or ranges change
+        this.rowEls.set(index, rowEl);
 
-            // Row context menu
-            rowEl.addEventListener("contextmenu", event => {
-                event.preventDefault();
-                const menu = new Menu();
-                
-                if (this.actions.canOpenNotes()) {
-                    // Open in new tab
-                    menu.addItem(item => {
-                        item.setTitle("Open in new tab")
-                            .setIcon("square-plus")
-                            .onClick(() => this.actions.onNoteSelect(note, {
-                                newTab: true,
-                                active: true,
-                            }));
-                    });
+        // On mouse move
+        rowEl.addEventListener("mousemove", () => {
+            this.actions.onRowMouseMove(index);
+        });
 
-                    // Open in new tab (background, no close & focus)
-                    menu.addItem(item => {
-                        item.setTitle("Open in background")
-                            .setIcon("copy-plus")
-                            .onClick(() => this.actions.onNoteSelect(note, {
-                                newTab: true,
-                            }));
-                    });
-                }
-                
-                // Reveal file in navigation
-                if (this.canRevealFileInNav) {
-                    menu.addItem(item => {
-                        item.setTitle("Reveal in navigation")
-                            .setIcon("folder-tree")
-                            .onClick(() => {
-                                this.actions.onRevealFileInNav(note);
-                            });
-                    })
-                }
+        // On mouse enter
+        rowEl.addEventListener("mouseenter", () => {
+            this.actions.onRowMouseEnter(index);
+        });
 
-                menu.showAtMouseEvent(event);
-            })
-            
-            const wrapperEl = rowEl.createDiv(className("result-wrapper"));
-            const contentEl = wrapperEl.createDiv("suggestion-content");
+        // On mouse click & middle click
+        rowEl.addEventListener("click", event =>
+            this.handleNoteClick(note, event)
+        );
+        rowEl.addEventListener("auxclick", event =>
+            this.handleNoteClick(note,event)
+        );
 
-            // Note name
-            const titleEl = contentEl.createDiv(className("result-title"));
-            highlightMatches(titleEl, note.title, note.matches.title);
+        // Row context menu
+        rowEl.addEventListener("contextmenu", event => {
+            event.preventDefault();
+            const menu = new Menu();
 
-            // Note path
-            const pathEl = contentEl.createDiv(className("result-path"));
-            highlightMatches(pathEl, note.displayPath, note.matches.displayPath);
-
-            // Suggestion AUX for cases
-            // when alias is used instead of a file name
-            if (note.usesAlias) {
-                const suggestionAuxEl = wrapperEl.createDiv("suggestion-aux");
-                const aliasFlairEl = suggestionAuxEl.createSpan({
-                    cls: "suggestion-flair",
-                    attr: { "aria-label": "Alias" },
+            if (this.actions.canOpenNotes()) {
+                // Open in new tab
+                menu.addItem(item => {
+                    item.setTitle("Open in new tab")
+                        .setIcon("square-plus")
+                        .onClick(() => this.actions.onNoteSelect(note, {
+                            newTab: true,
+                            active: true,
+                        }));
                 });
-            
-                setIcon(aliasFlairEl, "forward");
+
+                // Open in new tab (background, no close & focus)
+                menu.addItem(item => {
+                    item.setTitle("Open in background")
+                        .setIcon("copy-plus")
+                        .onClick(() => this.actions.onNoteSelect(note, {
+                            newTab: true,
+                        }));
+                });
             }
 
-            // Note tags
-            //
-            // Display only those tags
-            // that have not yet beenselected in the search
-            const tagsEl = rowEl.createDiv(className("result-tags"));
-            note.tags
-                .filter(noteTag => !isTagIncluded(noteTag, selectedTags))
-                .forEach(noteTag => {
-                    const tagPillComponent = new TagPillComponent(noteTag, "plus", className("tag"));
+            // Reveal file in navigation
+            if (this.canRevealFileInNav) {
+                menu.addItem(item => {
+                    item.setTitle("Reveal in navigation")
+                        .setIcon("folder-tree")
+                        .onClick(() => {
+                            this.actions.onRevealFileInNav(note);
+                        });
+                })
+            }
 
-                    // On click (include/exclude)
-                    tagPillComponent.el.addEventListener("click", event => {
-                        event.stopPropagation();
-                        this.actions.onTagSelect(noteTag, event.ctrlKey || event.metaKey);
-                    });
+            menu.showAtMouseEvent(event);
+        })
 
-                    // Context menu on right click
-                    tagPillComponent.el.addEventListener("contextmenu", event => {
-                        event.preventDefault();
-                        event.stopPropagation();
+        const wrapperEl = rowEl.createDiv(className("result-wrapper"));
+        const contentEl = wrapperEl.createDiv("suggestion-content");
 
-                        new Menu()
-                            .addItem(item => {
-                                item.setTitle("Exclude")
-                                    .setIcon("squares-exclude")
-                                    .onClick(() => {
-                                        this.actions.onTagSelect(noteTag, true);
-                                    });
-                            })
-                            .showAtMouseEvent(event);
-                    });
+        // Note name
+        const titleEl = contentEl.createDiv(className("result-title"));
+        highlightMatches(titleEl, note.title, note.matches.title);
 
-                    // If among the selected tags there is a more general tag than the one
-                    // that appears in the note, then the tag in the note receives
-                    // additional highlighting to indicate a potential refinement
-                    selectedTags.forEach(tag => {
-                        tagPillComponent.highlightName(tag.key);
-                    });
-                    
-                    tagsEl.appendChild(tagPillComponent.el);
+        // Note path
+        const pathEl = contentEl.createDiv(className("result-path"));
+        highlightMatches(pathEl, note.displayPath, note.matches.displayPath);
+
+        // Mark results displayed under an alias
+        if (note.usesAlias) {
+            const suggestionAuxEl = wrapperEl.createDiv("suggestion-aux");
+            const aliasFlairEl = suggestionAuxEl.createSpan({
+                cls: "suggestion-flair",
+                attr: { "aria-label": "Alias" },
+            });
+
+            setIcon(aliasFlairEl, "forward");
+        }
+
+        // Hide tags already covered by the current selection
+        const tagsEl = rowEl.createDiv(className("result-tags"));
+        note.tags
+            .filter(noteTag => !isTagIncluded(noteTag, selectedTags))
+            .forEach(noteTag => {
+                const tagPillComponent = new TagPillComponent(noteTag, "plus", className("tag"));
+
+                // On click (include/exclude)
+                tagPillComponent.el.addEventListener("click", event => {
+                    event.stopPropagation();
+                    this.actions.onTagSelect(noteTag, event.ctrlKey || event.metaKey);
                 });
-        });
+
+                // Context menu on right click
+                tagPillComponent.el.addEventListener("contextmenu", event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    new Menu()
+                        .addItem(item => {
+                            item.setTitle("Exclude")
+                                .setIcon("squares-exclude")
+                                .onClick(() => {
+                                    this.actions.onTagSelect(noteTag, true);
+                                });
+                        })
+                        .showAtMouseEvent(event);
+                });
+
+                // Highlight selected parent tags within a nested tag
+                selectedTags.forEach(tag => {
+                    tagPillComponent.highlightName(tag.key);
+                });
+
+                tagsEl.appendChild(tagPillComponent.el);
+            });
     }
 }

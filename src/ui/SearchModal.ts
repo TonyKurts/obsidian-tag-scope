@@ -475,6 +475,8 @@ export class SearchModal extends Modal {
 
     onClose() {
         this.debouncedRefresh.cancel();
+        this.debouncedRestore.cancel();
+        this.searchResultsView.clear();
   		this.tagSuggest.close();
     }
 }
