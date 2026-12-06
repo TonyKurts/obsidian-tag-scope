@@ -8,7 +8,8 @@ import {
 	className,
 	uniqueByKey,
 	canRevealFileInNav,
-	revealFileInNav
+	revealFileInNav,
+	getOpenedNotes
 } from "../utils";
 import { TagSuggest } from "./TagSuggest";
 import { createDebounce } from "../debounce";
@@ -23,6 +24,7 @@ type SearchModalMode =
 export class SearchModal extends Modal {
 	private notes: Note[] = [];
 	private filtered: FilteredNote[] = [];
+	private opened: Set<string> = new Set();
 	private selectedTags: TagFilter[] = [];
 	private selectedIndex = 0;
 	private enableMouseSelection = false;
@@ -367,8 +369,15 @@ export class SearchModal extends Modal {
 		);
 	}
 
-    private openNote(note: Note, options: OpenNoteOptions) {
-        void openNote(this.app, note.file, options);
+    private async openNote(note: Note, options: OpenNoteOptions) {
+		this.searchResultsView.blinkRow(note.file.path);
+        const opened = await openNote(this.app, note.file, options);
+
+		if (opened && options.newTab && !options.active) {
+			this.opened = getOpenedNotes(this.app);
+			this.searchResultsView.updateOpened(this.opened);
+		}
+		
 		if (options.active) this.close();
     }
 
@@ -384,7 +393,7 @@ export class SearchModal extends Modal {
 			return;
 		}
 
-		this.openNote(note, options);		
+		void this.openNote(note, options);		
 	}
 
 	private insertLink(note: Note) {
@@ -415,7 +424,12 @@ export class SearchModal extends Modal {
 			this.fileInputEl.value
 		);
 
-		this.searchResultsView.render(this.filtered, this.selectedTags);
+		this.searchResultsView.render(
+			this.filtered,
+			this.selectedTags,
+			this.opened
+		);
+
 		this.updateCounters();
 		this.moveSelection();
 	}
@@ -443,6 +457,8 @@ export class SearchModal extends Modal {
 			parseSettingsTags(this.settings.excludedTags),
 			parseSettingsTags(this.settings.excludedNoteTags)
 		);
+
+		this.opened = getOpenedNotes(this.app);
 	}
 
 	private restore() {

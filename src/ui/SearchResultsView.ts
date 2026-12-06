@@ -22,6 +22,7 @@ export class SearchResultsView {
     private readonly rowEls = new Map<number, HTMLElement>();
     private notes: FilteredNote[] = [];
     private selectedTags: TagFilter[] = [];
+    private opened: Set<string> = new Set();
 
     // Rendered range in notes: start is inclusive, end is exclusive
     private start = 0;
@@ -159,11 +160,18 @@ export class SearchResultsView {
         this.scheduleScrollCheck();
     }
 
-    render(notes: FilteredNote[], selectedTags: TagFilter[]) {
+    render(
+        notes: FilteredNote[],
+        selectedTags: TagFilter[],
+        opened: Set<string>
+    ) {
         this.clear();
+
+        // Keep to render later batches
         this.notes = notes;
-        // Keep the tag selection used to render later batches
         this.selectedTags = [...selectedTags];
+        this.opened = opened;
+
         this.canRevealFileInNav = this.actions.canRevealFileInNav();
         this.container.scrollTop = 0;
 
@@ -188,6 +196,11 @@ export class SearchResultsView {
             cls: [className("result"), "suggestion-item", "mod-complex"],
         });
 
+        // Opened or Closed in workspace?
+        if (this.opened.has(note.file.path)) {
+            rowEl.classList.add("is-open");
+        }
+
         if (prepend) this.container.prepend(rowEl);
         else this.container.appendChild(rowEl);
 
@@ -209,7 +222,7 @@ export class SearchResultsView {
             this.handleNoteClick(note, event)
         );
         rowEl.addEventListener("auxclick", event =>
-            this.handleNoteClick(note,event)
+            this.handleNoteClick(note, event)
         );
 
         // Row context menu
@@ -310,5 +323,38 @@ export class SearchResultsView {
 
                 tagsEl.appendChild(tagPillComponent.el);
             });
+    }
+
+    updateOpened(opened: Set<string>) {
+        this.opened = opened;
+        this.rowEls.forEach((rowEl, index) => {
+            const note = this.notes[index];
+            if (!note) return;
+            rowEl.classList.toggle(
+                "is-open",
+                opened.has(note.file.path)
+            );
+        });
+    }
+
+    blinkRow(path: string) {
+        for (const [index, rowEl] of this.rowEls) {
+            if (this.notes[index]?.file.path !== path) continue;
+    
+            rowEl.animate(
+                [
+                    {
+                        offset: 0,
+                        backgroundColor: "var(--color-opened-blink)",
+                    },
+                ],
+                {
+                    duration: 600,
+                    easing: "ease-out"
+                }
+            );
+    
+            break;
+        }
     }
 }

@@ -10,7 +10,7 @@ export async function openNote(
     app: App,
     file: TFile,
     options: OpenNoteOptions,
-): Promise<void> {
+): Promise<boolean> {
     const {
         newTab = false,
         active = false,
@@ -25,15 +25,26 @@ export async function openNote(
         if (existingLeaf) {
             await app.workspace.revealLeaf(existingLeaf);
             app.workspace.setActiveLeaf(existingLeaf);
-            return;
+            return true;
         }
 
         const leaf = app.workspace.getLeaf(newTab);
         await leaf.openFile(file, { active });
+        return true;
     } catch (e) {
         new Notice(`Could not open the note "${file.basename}"`);
         console.error("Failed to open note:", e);
+        return false;
     }
+}
+
+export function getOpenedNotes(app: App): Set<string> {
+    return new Set(
+        app.workspace
+            .getLeavesOfType("markdown")
+            .map(leaf => leaf.getViewState().state?.file)
+            .filter((path): path is string => typeof path === "string")
+    );
 }
 
 export function getDirName(path: string): string {

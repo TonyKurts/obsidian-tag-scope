@@ -182,8 +182,34 @@ input[type="text"].tag-scope-input {
 */
 
 .tag-scope-result {
+    --color-opened: color-mix(
+        in srgb,
+        var(--color-accent) 5%,
+        transparent
+    );
+
+    --color-opened-selected: color-mix(
+        in srgb,
+        var(--color-accent-2) 10%,
+        transparent
+    );
+
+    --color-opened-blink: color-mix(
+        in srgb,
+        var(--color-accent-2) 15%,
+        transparent
+    );
+    
     flex-direction: column;
     padding: var(--size-4-3);
+
+    &.is-open {
+        background-color: var(--color-opened);
+    }
+
+    &.is-open.is-selected {
+        background-color: var(--color-opened-selected)
+    }
 }
 
 .is-mobile .tag-scope-result {
