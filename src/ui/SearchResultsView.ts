@@ -15,8 +15,8 @@ interface SearchResultsActions {
 }
 
 export class SearchResultsView {
-    private readonly batchSize = 25;
-    private readonly scrollThreshold = 256;
+    private readonly batchSize = 20;
+    private readonly scrollThreshold = 250;
 
     // Map full result indices to their rendered rows
     private readonly rowEls = new Map<number, HTMLElement>();

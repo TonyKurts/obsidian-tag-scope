@@ -82,6 +82,10 @@ input[type="text"].tag-scope-input {
     gap: var(--size-4-2);
 }
 
+.is-phone .tag-scope-file-field {
+    order: 1;
+}
+
 .tag-scope-selected-tags {
     display: flex;
     flex-wrap: wrap;
