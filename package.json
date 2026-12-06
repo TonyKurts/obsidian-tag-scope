@@ -1,7 +1,7 @@
 {
 	"name": "obsidian-tag-scope",
-	"version": "1.1.0",
-	"description": "Obsidian plugin for searching notes through progressive tag filtering.",
+	"version": "1.2.0",
+	"description": "Obsidian plugin for finding notes by progressively narrowing your search with tag filters",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {

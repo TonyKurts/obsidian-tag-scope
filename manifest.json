@@ -1,9 +1,9 @@
 {
 	"id": "tag-scope",
 	"name": "Tag Scope",
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"minAppVersion": "1.13.0",
-	"description": "Search notes through progressive tag filtering.",
+	"description": "Find notes by progressively narrowing your search with tag filters.",
 	"author": "TonyKurts",
 	"authorUrl": "https://github.com/TonyKurts",
 	"isDesktopOnly": false,

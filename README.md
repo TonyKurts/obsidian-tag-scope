@@ -22,6 +22,7 @@ Search supports fuzzy matching. The interface has a minimal, native Obsidian loo
 - **Exclude notes by tag.** Remove notes with specified tags or their nested tags from the results.
 - **Obsidian settings.** Files and folders excluded in Obsidian's settings are omitted from search.
 - **Result counters.** See the number of matching notes and available tags.
+- **Note highlights.** Notes already open in the workspace are highlighted in the results, and a row briefly flashes when opened.
 - **File actions.** Open notes in the current or a new tab, including in the background, using familiar browser-style controls, or reveal them in Obsidian's File Explorer.
 - **Link insertion.** Search for a note from the editor and insert a link to it in the current file. Selected text can be used as the link alias.
 

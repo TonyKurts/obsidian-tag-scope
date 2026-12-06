@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [1.2.0] - 2026-12-06
+
+### Added
+
+- Highlight notes already open in the workspace and briefly flash results when opening notes.
+
+### Changed
+
+- Suggest only tags that can narrow the current results.
+- Render search results incrementally to improve responsiveness.
+- Place the tag field above the file search field on phones.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added
