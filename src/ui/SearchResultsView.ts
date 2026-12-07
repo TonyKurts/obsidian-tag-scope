@@ -1,6 +1,7 @@
 import type { FilteredNote, Note, Tag, TagFilter } from "../types";
 import { Menu, setIcon } from "obsidian";
-import { highlightMatches, className, OpenNoteOptions } from "../utils";
+import { highlightMatches, className } from "../utils";
+import type { OpenNoteOptions } from "../workspace";
 import { isTagIncluded } from "../search/tagSearch";
 import { TagPillComponent } from "./TagPillComponent";
 
@@ -191,7 +192,6 @@ export class SearchResultsView {
         const note = this.notes[index];
         if (!note) return;
 
-        const selectedTags = this.selectedTags;
         const rowEl = createDiv({
             cls: [className("result"), "suggestion-item", "mod-complex"],
         });
@@ -206,7 +206,12 @@ export class SearchResultsView {
 
         // Keep the full result index when rows are prepended or ranges change
         this.rowEls.set(index, rowEl);
+        this.registerRowEvents(rowEl, note, index);
+        this.renderNoteDetails(rowEl, note);
+        this.renderNoteTags(rowEl, note);
+    }
 
+    private registerRowEvents(rowEl: HTMLElement, note: FilteredNote, index: number) {
         // On mouse move
         rowEl.addEventListener("mousemove", () => {
             this.actions.onRowMouseMove(index);
@@ -225,46 +230,51 @@ export class SearchResultsView {
             this.handleNoteClick(note, event)
         );
 
-        // Row context menu
         rowEl.addEventListener("contextmenu", event => {
             event.preventDefault();
-            const menu = new Menu();
+            this.showNoteMenu(note, event);
+        });
+    }
 
-            if (this.actions.canOpenNotes()) {
-                // Open in new tab
-                menu.addItem(item => {
-                    item.setTitle("Open in new tab")
-                        .setIcon("square-plus")
-                        .onClick(() => this.actions.onNoteSelect(note, {
-                            newTab: true,
-                            active: true,
-                        }));
-                });
+    private showNoteMenu(note: Note, event: MouseEvent) {
+        const menu = new Menu();
 
-                // Open in new tab (background, no close & focus)
-                menu.addItem(item => {
-                    item.setTitle("Open in background")
-                        .setIcon("copy-plus")
-                        .onClick(() => this.actions.onNoteSelect(note, {
-                            newTab: true,
-                        }));
-                });
-            }
+        if (this.actions.canOpenNotes()) {
+            // Open in new tab
+            menu.addItem(item => {
+                item.setTitle("Open in new tab")
+                    .setIcon("square-plus")
+                    .onClick(() => this.actions.onNoteSelect(note, {
+                        newTab: true,
+                        active: true,
+                    }));
+            });
 
-            // Reveal file in navigation
-            if (this.canRevealFileInNav) {
-                menu.addItem(item => {
-                    item.setTitle("Reveal in navigation")
-                        .setIcon("folder-tree")
-                        .onClick(() => {
-                            this.actions.onRevealFileInNav(note);
-                        });
-                })
-            }
+            // Open in new tab (background, no close & focus)
+            menu.addItem(item => {
+                item.setTitle("Open in background")
+                    .setIcon("copy-plus")
+                    .onClick(() => this.actions.onNoteSelect(note, {
+                        newTab: true,
+                    }));
+            });
+        }
 
-            menu.showAtMouseEvent(event);
-        })
+        // Reveal file in navigation
+        if (this.canRevealFileInNav) {
+            menu.addItem(item => {
+                item.setTitle("Reveal in navigation")
+                    .setIcon("folder-tree")
+                    .onClick(() => {
+                        this.actions.onRevealFileInNav(note);
+                    });
+            })
+        }
 
+        menu.showAtMouseEvent(event);
+    }
+
+    private renderNoteDetails(rowEl: HTMLElement, note: FilteredNote) {
         const wrapperEl = rowEl.createDiv(className("result-wrapper"));
         const contentEl = wrapperEl.createDiv("suggestion-content");
 
@@ -286,7 +296,10 @@ export class SearchResultsView {
 
             setIcon(aliasFlairEl, "forward");
         }
+    }
 
+    private renderNoteTags(rowEl: HTMLElement, note: FilteredNote) {
+        const selectedTags = this.selectedTags;
         // Hide tags already covered by the current selection
         const tagsEl = rowEl.createDiv(className("result-tags"));
         note.tags

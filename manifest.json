@@ -1,7 +1,7 @@
 {
 	"id": "tag-scope",
 	"name": "Tag Scope",
-	"version": "1.2.0",
+	"version": "1.2.1",
 	"minAppVersion": "1.13.0",
 	"description": "Find notes by progressively narrowing your search with tag filters.",
 	"author": "TonyKurts",

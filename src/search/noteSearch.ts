@@ -1,6 +1,7 @@
 import { Note, FilteredNote, TagFilter, Tag, makeTag } from "../types";
 import { App, getAllTags, parseFrontMatterAliases } from "obsidian";
-import { getDirName, getObsidianIgnoreFilters, uniqueByKey } from "../utils";
+import { getObsidianIgnoreFilters } from "../workspace";
+import { getDirName, uniqueByKey } from "../utils";
 import { prepareSplitFuzzySearch, splitFuzzySearch } from "./fuzzySearch";
 import { hasTagOrSubtag, isTagOrSubtagOfAny } from "./tagSearch";
 import { getNoteSortingRules } from "./sorting";
@@ -18,6 +19,7 @@ export function getAllNotes(
 				ignoreFilter => file.path.startsWith(ignoreFilter)
 			)
 		).map(file => {
+			// Skip files until their metadata is available
 			const cache = app.metadataCache.getFileCache(file);
 			if (!cache) return null;
 
@@ -83,6 +85,62 @@ function matchesTagFilters(note: Note, filters: TagFilter[]): boolean {
 	});
 }
 
+function searchNote(
+	note: Note,
+	searches: ReturnType<typeof prepareSplitFuzzySearch>
+): FilteredNote[] {
+	// Keep the full filename visible when a frontmatter title replaces it
+	let displayPath = note.usesFrontmatterTitle ?
+		note.file.path : getDirName(note.file.path);
+
+	let bestTitle: string | null = note.title;
+	let usesAlias = false;
+
+	let bestSearch = splitFuzzySearch(searches, {
+		title: bestTitle,
+		displayPath,
+	});
+
+	// Search aliases only if the title and path do not match
+	if (!bestSearch) {
+		bestTitle = null;
+
+		for (const alias of note.aliases) {
+			const search = splitFuzzySearch(searches, {
+				title: alias,
+				displayPath
+			});
+
+			if (!search) continue;
+			// A lower score represents a better match
+			if (!bestSearch || search.score < bestSearch.score) {
+				bestSearch = search;
+				bestTitle = alias;
+				usesAlias = true;
+			}
+		}
+	}
+
+	if (!bestSearch || !bestTitle) return [];
+	
+	// Show the filename in the path when an alias replaces the title
+	if (usesAlias && !note.usesFrontmatterTitle) {
+		displayPath += `${note.file.basename}.${note.file.extension}`;
+	}
+
+	return [{
+		...note,
+		title: bestTitle,
+		usesAlias,
+		displayPath,
+		matches: {
+			title: bestSearch.matches.title ?? [],
+			displayPath: bestSearch.matches.displayPath ?? []
+		},
+		score: bestSearch.score,
+	}];
+}
+
 export function filterNotes(
 	notes: Note[],
 	tags: TagFilter[],
@@ -111,56 +169,11 @@ export function filterNotes(
 	// Filter by query
 	const searches = prepareSplitFuzzySearch(query);
 	return notes
-		.flatMap(note => {
-			let displayPath = note.usesFrontmatterTitle ?
-				note.file.path : getDirName(note.file.path);
-
-			let bestTitle: string | null = note.title;
-			let usesAlias = false;
-			
-			let bestSearch = splitFuzzySearch(searches, {
-				title: bestTitle,
-				displayPath,
-			});
-
-			if (!bestSearch) {
-				bestTitle = null;
-
-				for (const alias of note.aliases) {
-					const search = splitFuzzySearch(searches, {
-						title: alias,
-						displayPath
-					});
-
-					if (!search) continue;
-					if (!bestSearch || search.score < bestSearch.score) {
-						bestSearch = search;
-						bestTitle = alias;
-						usesAlias = true;
-					}
-				}
-			}
-
-			if (!bestSearch || !bestTitle) return [];
-			if (usesAlias && !note.usesFrontmatterTitle) {
-				displayPath += `${note.file.basename}.${note.file.extension}`;
-			}
-
-			return [{
-				...note,
-				title: bestTitle,
-				usesAlias,
-				displayPath,
-				matches: {
-					title: bestSearch.matches.title ?? [],
-					displayPath: bestSearch.matches.displayPath ?? []
-				},
-				score: bestSearch.score,
-			}];
-		})
+		.flatMap(note => searchNote(note, searches))
 		.sort((a, b) => {
 			const rules = getNoteSortingRules(a, b);
 			let score = a.score - b.score;
+			// Prefer fewer tags, then relevance, path, and title
 			return rules.tagsCount || score  || rules.path || rules.title;
 		});
 }

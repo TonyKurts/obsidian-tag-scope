@@ -2,15 +2,14 @@ import type { FilteredNote, Note, Tag, TagFilter } from "../types";
 import { App, Modal, setIcon, Editor, Platform } from "obsidian";
 import { getAllNotes, filterNotes } from "../search/noteSearch";
 import { getTagSuggestions, isTagIncluded } from "../search/tagSearch";
+import { className, uniqueByKey } from "../utils";
 import {
 	OpenNoteOptions,
 	openNote,
-	className,
-	uniqueByKey,
 	canRevealFileInNav,
 	revealFileInNav,
 	getOpenedNotes
-} from "../utils";
+} from "../workspace";
 import { TagSuggest } from "./TagSuggest";
 import { createDebounce } from "../debounce";
 import { SearchResultsView } from "./SearchResultsView";
