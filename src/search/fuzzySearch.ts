@@ -13,43 +13,41 @@ export function prepareSplitFuzzySearch(query: string): FuzzySearchHandler[] {
 }
 
 export function splitFuzzySearch(
-	searchers: FuzzySearchHandler[],
-	texts: Record<string, string>
+    searchers: FuzzySearchHandler[],
+    texts: Record<string, string>
 ): SplitFuzzySearchResult {
-	const resultsByText: Record<string, (SearchResult | null)[]> = {};
-	const matchedWords = searchers.map(() => false);
+    const matches: Record<string, SearchMatchPart[]> = {};
+    const matchedWords = searchers.map(() => false);
+    const bestScores = searchers.map(() => Number.NEGATIVE_INFINITY);
 
-	// Search every query word in every text field and keep the results for reuse
-	for (const [textName, text] of Object.entries(texts)) {
-		const textResults = searchers.map(search => search(text));
+    // Search each word in every field
+    for (const [textName, text] of Object.entries(texts)) {
+        const fieldMatches: SearchMatchPart[] = [];
 
-		resultsByText[textName] = textResults;
+        searchers.forEach((search, wordIndex) => {
+            const result = search(text);
+            if (!result) return;
 
-		textResults.forEach((result, wordIndex) => {
-			if (result) matchedWords[wordIndex] = true;
-		});
-	}
+            matchedWords[wordIndex] = true;
+            fieldMatches.push(...result.matches);
 
-	// Every query word must match in at least one text field
-	if (matchedWords.some(matched => !matched)) return null;
-	
-	const matches: Record<string, SearchMatchPart[]> = {};
-	let score = 0;
+            const bestScore = bestScores[wordIndex];
+            if (bestScore !== undefined && result.score > bestScore) {
+                bestScores[wordIndex] = result.score;
+            }
+        });
 
-	// Collect highlights and preserve the existing score calculation.
-	for (const [textName, textResults] of Object.entries(resultsByText)) {
-		matches[textName] = [];
+        matches[textName] = fieldMatches;
+    }
 
-		for (const result of textResults) {
-			if (!result) continue;
+    // Every word must match in at least one field
+    if (matchedWords.some(matched => !matched)) return null;
 
-			matches[textName].push(...result.matches);
+    // Sum the best field score for each word
+    let score = 0;
+    for (const bestScore of bestScores) {
+        score -= bestScore;
+    }
 
-			if (result.score !== Number.NEGATIVE_INFINITY) {
-				score -= result.score;
-			}
-		}
-	}
-	
-	return { matches, score };
+    return { matches, score };
 }

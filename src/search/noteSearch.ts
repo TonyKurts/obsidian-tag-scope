@@ -112,6 +112,7 @@ function searchNote(
 			});
 
 			if (!search) continue;
+
 			// A lower score represents a better match
 			if (!bestSearch || search.score < bestSearch.score) {
 				bestSearch = search;
@@ -173,7 +174,6 @@ export function filterNotes(
 		.sort((a, b) => {
 			const rules = getNoteSortingRules(a, b);
 			let score = a.score - b.score;
-			// Prefer fewer tags, then relevance, path, and title
-			return rules.tagsCount || score  || rules.path || rules.title;
+			return score || rules.tagsCount || rules.path || rules.title;
 		});
 }
