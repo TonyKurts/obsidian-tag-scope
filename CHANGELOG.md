@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [1.2.2] - 2026-12-09
+
+### Changed
+
+- Rank text search results by relevance before the number of tags.
+- Improve fuzzy search ranking when a query matches multiple fields.
+- Update the demonstration video in the documentation.
+
 ## [1.2.1] - 2026-12-07
 
 ### Changed
