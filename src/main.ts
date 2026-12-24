@@ -16,6 +16,7 @@ export default class TagScopePlugin extends Plugin {
         this.addCommand({
             id: "open-search",
             name: "Open search",
+            icon: "squares-intersect",
             callback: () => { this.searchModal?.openSearch(); }
         });
 
@@ -29,6 +30,7 @@ export default class TagScopePlugin extends Plugin {
         this.addCommand({
             id: "insert-link",
             name: "Insert link",
+            icon: "link",
             editorCallback: (editor, ctx) => {
                 const file = ctx.file;
                 if (!file) return;

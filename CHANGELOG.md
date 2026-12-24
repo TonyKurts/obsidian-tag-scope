@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [1.2.3] - 2026-12-24
+
+### Added
+
+- Add icons for plugin commands to make them easier to use on mobile.
+
 ## [1.2.2] - 2026-12-09
 
 ### Changed
